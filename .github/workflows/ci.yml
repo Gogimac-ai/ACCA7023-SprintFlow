@@ -6,63 +6,57 @@ on:
     branches:
       - main
       - develop
-      - 'feature/**'
 
   pull_request:
     branches:
       - main
       - develop
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    name: Test and Build Application
+    name: Test and Build SprintFlow
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout repository
-      - name: Check out source
+      - name: Checkout source code
         uses: actions/checkout@v4
 
-      # 2. Configure Python
-      - name: Set up Python
+      - name: Configure Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-          cache: 'pip'
+          python-version: "3.12"
 
-      # 3. Install dependencies
-      - name: Install dependencies
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      # 4. Verify project structure
-      - name: Verify application files
+      - name: Check project files
         run: |
-          python -c "import os; assert os.path.isfile('app.py'), 'app.py missing'"
-          python -c "import os; assert os.path.isdir('tests'), 'tests folder missing'"
-          python -c "import os; assert os.path.isfile('tests/conftest.py'), 'conftest.py missing'"
+          python -c "import os; assert os.path.exists('app.py')"
+          python -c "import os; assert os.path.exists('requirements.txt')"
+          python -c "import os; assert os.path.exists('tests')"
 
-      # 5. Run automated tests
       - name: Run automated tests
         env:
-          SECRET_KEY: ci-test-secret
-          DATABASE_URL: sqlite:///:memory:
-          PYTHONPATH: .
+          SECRET_KEY: "ci-test-secret"
+          DATABASE_URL: "sqlite:///:memory:"
+          PYTHONPATH: "."
         run: |
           python -m pytest tests/ -v
 
-      # 6. Build Docker image
       - name: Build Docker image
         run: |
-          docker build -t agile-task-manager:${{ github.sha }} .
+          docker build -t sprintflow:latest .
 
-      # 7. Verify Docker image
       - name: Verify Docker image
         run: |
-          docker images agile-task-manager
+          docker image inspect sprintflow:latest
 
-      # 8. Completion message
-      - name: Pipeline completion
+      - name: Pipeline success
         if: success()
-        run: echo "All CI pipeline stages completed successfully."
+        run: |
+          echo "SprintFlow CI pipeline completed successfully."
