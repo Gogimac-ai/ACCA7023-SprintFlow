@@ -7,6 +7,7 @@ on:
       - main
       - develop
       - 'feature/**'
+
   pull_request:
     branches:
       - main
@@ -14,27 +15,54 @@ on:
 
 jobs:
   test:
+    name: Test and Build Application
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout repository
       - name: Check out source
         uses: actions/checkout@v4
 
+      # 2. Configure Python
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: 'pip'
 
+      # 3. Install dependencies
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m pip install -r requirements.txt
 
+      # 4. Verify project structure
+      - name: Verify application files
+        run: |
+          python -c "import os; assert os.path.isfile('app.py'), 'app.py missing'"
+          python -c "import os; assert os.path.isdir('tests'), 'tests folder missing'"
+          python -c "import os; assert os.path.isfile('tests/conftest.py'), 'conftest.py missing'"
+
+      # 5. Run automated tests
       - name: Run automated tests
         env:
-          SECRET_KEY: "ci-test-secret"
-          DATABASE_URL: "sqlite:///:memory:"
-        run: pytest -v
+          SECRET_KEY: ci-test-secret
+          DATABASE_URL: sqlite:///:memory:
+          PYTHONPATH: .
+        run: |
+          python -m pytest tests/ -v
 
+      # 6. Build Docker image
       - name: Build Docker image
-        run: 'docker build -t agile-task-manager:${{ github.sha }} .'
+        run: |
+          docker build -t agile-task-manager:${{ github.sha }} .
+
+      # 7. Verify Docker image
+      - name: Verify Docker image
+        run: |
+          docker images agile-task-manager
+
+      # 8. Completion message
+      - name: Pipeline completion
+        if: success()
+        run: echo "All CI pipeline stages completed successfully."
